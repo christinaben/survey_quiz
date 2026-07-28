@@ -289,6 +289,9 @@ const STOPS = [
 // below (looks like "https://formspree.io/f/xxxxabcd"). Leave blank to disable.
 const FORMSPREE_ENDPOINT = "";
 
+// Fixed date shown on the completion badge — edit this if the tour date changes.
+const TOUR_DATE = "2026-09-15";
+
 const answers = {
   rating: null,
   learned: null,
@@ -332,11 +335,86 @@ function render(){
         <div class="stamp-final">Tour<br>Complete</div>
         <h1 style="text-align:center;">Díky moc! 🙌</h1>
         <p class="lead" style="text-align:center;">Thanks for walking the stones with us. Your feedback goes straight into planning the next route.</p>
+        <canvas id="badgeCanvas" width="400" height="560" style="display:none;"></canvas>
+        <img id="badgePreview" style="width:100%; max-width:220px; border-radius:14px; margin:4px 0 16px; box-shadow:0 10px 24px -12px rgba(33,29,23,0.4);" alt="Your Prague tour completion badge">
+        <button class="btn btn-primary" style="width:100%;" onclick="downloadBadge()">Save my badge</button>
       </div>
     `;
+    drawBadge();
     saveResponse();
     return;
   }
+}
+
+function drawBadge(){
+  const canvas = document.getElementById('badgeCanvas');
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+
+  ctx.fillStyle = '#2B2E36';
+  roundRect(ctx, 0, 0, w, h, 28); ctx.fill();
+  ctx.strokeStyle = '#C9A24B'; ctx.lineWidth = 2;
+  roundRect(ctx, 14, 14, w-28, h-28, 20); ctx.stroke();
+
+  ctx.fillStyle = '#C9A24B';
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.save();
+  ctx.letterSpacing = '3px';
+  ctx.fillText('PRAGUE ARCHITECTURE TOUR', w/2, 70);
+  ctx.restore();
+
+  // little tower silhouette
+  ctx.fillStyle = '#8C3B3B';
+  ctx.fillRect(w/2-18, 130, 36, 78);
+  ctx.beginPath();
+  ctx.moveTo(w/2-24, 130); ctx.lineTo(w/2+24, 130); ctx.lineTo(w/2, 82); ctx.closePath(); ctx.fill();
+  ctx.fillRect(w/2-5, 70, 10, 18);
+
+  // stamp
+  ctx.save();
+  ctx.translate(w/2, 330);
+  ctx.rotate(-8 * Math.PI/180);
+  ctx.strokeStyle = '#C9A24B'; ctx.lineWidth = 4;
+  ctx.setLineDash([7,5]);
+  ctx.beginPath(); ctx.arc(0,0,92,0,Math.PI*2); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle = '#C9A24B';
+  ctx.font = '700 24px Georgia, serif';
+  ctx.fillText('TOUR', 0, -18);
+  ctx.fillText('COMPLETE', 0, 14);
+  ctx.font = '600 13px Inter, sans-serif';
+  ctx.fillText('7 STOPS EXPLORED', 0, 44);
+  ctx.restore();
+
+  ctx.fillStyle = '#F1EAD9';
+  ctx.font = '500 15px Inter, sans-serif';
+  const dateStr = new Date(TOUR_DATE + 'T00:00:00').toLocaleDateString(undefined, {day:'numeric', month:'long', year:'numeric'});
+  ctx.fillText(dateStr, w/2, 470);
+
+  ctx.fillStyle = '#C9A24B';
+  ctx.font = 'italic 15px Inter, sans-serif';
+  ctx.fillText("I conquered Prague's architecture", w/2, 512);
+
+  document.getElementById('badgePreview').src = canvas.toDataURL('image/png');
+}
+
+function roundRect(ctx, x, y, w, h, r){
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.arcTo(x+w, y, x+w, y+h, r);
+  ctx.arcTo(x+w, y+h, x, y+h, r);
+  ctx.arcTo(x, y+h, x, y, r);
+  ctx.arcTo(x, y, x+w, y, r);
+  ctx.closePath();
+}
+
+function downloadBadge(){
+  const canvas = document.getElementById('badgeCanvas');
+  const link = document.createElement('a');
+  link.download = 'prague-tour-badge.png';
+  link.href = canvas.toDataURL('image/png');
+  link.click();
 }
 
 function renderStamps(card){
